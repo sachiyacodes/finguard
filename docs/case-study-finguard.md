@@ -16,7 +16,11 @@
 | **1.0%** | `11.40%` / `86.67%` `[78.5%, 93.6%]` | `11.58%` / `88.00%` `[80.2%, 94.6%]` | `+1.33` `[0.00, +4.33]` |
 
 - **Pass Mark (+5 recall pts at 0.5% capacity, 95% CI > 0):** **FAIL (`pass_mark_met: false`).**
-- **Decision:** **Keep Logistic Regression** (85.33% recall at 0.5% capacity). Even after fixing the isotonic tie bug and fairly regularising HGB (which improved HGB's PR-AUC to `0.7850`), HGB does not beat Logistic Regression at the target 0.5% review budget.
+- **Decision:** Regularised HGB achieved the higher overall PR-AUC (`0.7850` vs `0.7438`), but at 0.5% review capacity the two models differed by **one fraud (`64` vs `63` of `75`)**. We **kept Logistic Regression** because HGB missed the pre-set +5-point gain bar—not because Logistic Regression is clearly better.
+
+### Original v1 Run vs v2 Correction (0.5% Capacity)
+- **Original v1 (`a945238`, isotonic-calibrated ranking, `741` HGB ties / `176` LR ties):** LR `84.00%` (`0.7505` PR-AUC) vs HGB `62.67%` (`0.3349` PR-AUC), gain `-21.33` pts.
+- **Corrected v2 (`5921a79`, uncalibrated margin ranking, earliest-`Time` tie-break, val-only HGB tune):** LR `85.33%` (`64/75`, `0.7438` PR-AUC) vs HGB `84.00%` (`63/75`, `0.7850` PR-AUC), gain `-1.33` pts (`[-5.80, +3.08]`).
 
 ## 2. Limitations
 - `V1`–`V28` are anonymised PCA components; no business reason codes are claimed.
