@@ -1,8 +1,10 @@
 # FinGuard — Chronological Fraud Detection Case Study (OpenML 1597)
 
+> **Headline:** *Fixing tied scores and tuning the model changed the picture, but boosting still didn't earn its place.*  
 > **Status: Complete & verified on real OpenML 1597 (`284,807` transactions, `492` frauds).**  
-> **Note on provenance:** FinGuard replaced CommerceLab as the third core project because OpenML 1597 runs offline with no BigQuery account and adds Finance/Fraud diversity alongside Retail (RetailPulse) and E-Commerce Data Engineering (DataFlow).  
-> **Post-test correction:** The v1 run (`a945238`) ranked on isotonic-calibrated probabilities, which collapsed HGB to `7` unique scores (`741` ties at `0.5%` and `1.0%`) and LR to `22` unique scores (`176` ties at `0.5%`). The v2 run below (`5921a79`) is a **correction made after seeing the test set**: it ranks on uncalibrated `decision_function` margins with earliest-`Time`-first tie-breaking everywhere, fits Platt/sigmoid calibration on validation for Brier score, and tunes a 4-config regularised HGB grid on train/validation only.
+> **Pre-run pass-conditions commit:** `b283a8d` (`docs/pass-conditions.md`).  
+> **Note on provenance:** FinGuard replaced CommerceLab as the third core project because OpenML 1597 needs no account and adds Finance/Fraud diversity alongside Retail (RetailPulse) and E-Commerce Data Engineering (DataFlow).  
+> **Post-test correction:** Two separate fixes were made after seeing the v1 test set (`a945238`): (1) **uncalibrated `decision_function` margin ranking** (with earliest-`Time`-first tie-breaking everywhere) fixed the isotonic score-tie plateaus (`741` HGB ties / `176` LR ties at `0.5%`), and (2) **regularised train/val-only HGB tuning** raised HGB's PR-AUC (its raw v1 PR-AUC was already only `0.3354`). Platt/sigmoid calibration on validation is kept for probabilities and Brier score.
 
 ## 1. Untouched Test Results (v2 — Margin Ranking, 500-Draw Bootstrap 95% CIs)
 
