@@ -1,26 +1,23 @@
 # FinGuard — Chronological Fraud Detection Case Study (OpenML 1597)
 
 > **Status: Complete & verified on real OpenML 1597 (`284,807` transactions, `492` frauds).**  
-> **Pre-run pass-conditions commit:** `b283a8d` (`docs/pass-conditions.md`).
+> **Note on provenance:** FinGuard replaced CommerceLab as the third core project because OpenML 1597 runs offline with no BigQuery account and adds Finance/Fraud diversity alongside Retail (RetailPulse) and E-Commerce Data Engineering (DataFlow).  
+> **Post-test correction:** The v1 run (`a945238`) ranked on isotonic-calibrated probabilities, which collapsed HGB to `7` unique scores (`741` ties at `0.5%` and `1.0%`) and LR to `22` unique scores (`176` ties at `0.5%`). The v2 run below (`5921a79`) is a **correction made after seeing the test set**: it ranks on uncalibrated `decision_function` margins with earliest-`Time`-first tie-breaking everywhere, fits Platt/sigmoid calibration on validation for Brier score, and tunes a 4-config regularised HGB grid on train/validation only.
 
-## 1. Question & Protocol
-- **Question:** On real `Time`-ordered card transactions, does `HistGradientBoostingClassifier` gain at least +5 recall points (with 95% bootstrap CI > 0) over Logistic Regression at 0.5% review capacity?
-- **Data:** OpenML 1597 (ULB Credit Card Fraud, DbCL v1.0). Loaded directly from `creditcard.arff.gz` so `Time` is preserved (`fetch_openml` drops `Time` by default).
-- **Split:** Strictly chronological `60%` train (`170,884`) / `20%` validation (`56,961`) / `20%` untouched test (`56,962`, `75` frauds).
-- **Calibration:** Isotonic regression fitted on validation data only.
+## 1. Untouched Test Results (v2 — Margin Ranking, 500-Draw Bootstrap 95% CIs)
 
-## 2. Untouched Test Results (500-Draw Bootstrap 95% CIs)
+- **Split:** Strictly chronological on `Time` (`170,884` train / `56,961` val / `56,962` test with `75` frauds).
+- **Test PR-AUC (margin) / Platt Brier:** Logistic Regression `0.7438` / `0.0005` vs Regularised HGB **`0.7850` / `0.0004`**.
 
-| Review Capacity | Logistic Regression (Prec / Recall [95% CI]) | HistGradientBoosting (Prec / Recall [95% CI]) | Gain (HGB − LR, pts [95% CI]) |
+| Review Capacity | Logistic Regression (Prec / Recall [95% CI]) | Regularised HGB (Prec / Recall [95% CI]) | Gain (HGB − LR, pts [95% CI]) |
 |---:|---|---|---|
-| **0.1%** | `89.47%` / `68.00%` `[58.2%, 76.1%]` | `42.11%` / `32.00%` `[31.6%, 51.3%]` | `-36.00` `[-36.57, -14.38]` |
-| **0.5%** | **`22.11%` / `84.00%` `[76.7%, 91.9%]`** | `16.49%` / `62.67%` `[50.3%, 72.8%]` | **`-21.33` `[-32.39, -13.17]`** |
-| **1.0%** | `11.40%` / `86.67%` `[78.6%, 93.3%]` | `8.25%` / `62.67%` `[50.7%, 73.1%]` | `-24.00` `[-33.33, -14.38]` |
+| **0.1%** | `89.47%` / `68.00%` `[57.3%, 76.8%]` | `89.47%` / `68.00%` `[59.3%, 78.8%]` | `0.00` `[-3.87, +8.39]` |
+| **0.5%** | **`22.46%` / `85.33%` `[77.0%, 92.2%]`** | `22.11%` / `84.00%` `[75.0%, 91.8%]` | **`-1.33` `[-5.80, +3.08]`** |
+| **1.0%** | `11.40%` / `86.67%` `[78.5%, 93.6%]` | `11.58%` / `88.00%` `[80.2%, 94.6%]` | `+1.33` `[0.00, +4.33]` |
 
-- **Overall test PR-AUC / Brier:** Logistic Regression **`0.7505` / `0.0005`** vs HistGradientBoosting `0.3349` / `0.0009`.
 - **Pass Mark (+5 recall pts at 0.5% capacity, 95% CI > 0):** **FAIL (`pass_mark_met: false`).**
-- **Decision:** **Keep Logistic Regression** (which catches **84.0% of fraud** while reviewing only **0.5%** of transactions) and drop the gradient-boosting complexity claim.
+- **Decision:** **Keep Logistic Regression** (85.33% recall at 0.5% capacity). Even after fixing the isotonic tie bug and fairly regularising HGB (which improved HGB's PR-AUC to `0.7850`), HGB does not beat Logistic Regression at the target 0.5% review budget.
 
-## 3. Limitations
-- Features `V1`–`V28` are anonymised PCA components; no business reason codes are claimed from them.
-- The dataset spans two days of European card transactions from 2013; no claim is made about current fraud patterns.
+## 2. Limitations
+- `V1`–`V28` are anonymised PCA components; no business reason codes are claimed.
+- Data is two days of 2013 European card transactions; no claim is made about current fraud patterns.
