@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import gzip
 import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.calibration import CalibratedClassifierCV
-from sklearn.datasets import fetch_openml
 from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, brier_score_loss
 from sklearn.pipeline import make_pipeline
@@ -69,11 +69,28 @@ def bootstrap_capacity_ci(
     }
 
 
+def load_openml_1597_with_time() -> pd.DataFrame:
+    """Read cached OpenML 1597 creditcard.arff.gz directly so 'Time' is preserved (fetch_openml drops it)."""
+    arff_gz = Path.home() / "scikit_learn_data/openml/openml.org/data/v1/download/1673544/creditcard.arff.gz"
+    cols = []
+    data_start = 0
+    with gzip.open(arff_gz, "rt", encoding="utf-8") as fh:
+        for i, line in enumerate(fh):
+            s = line.strip()
+            if s.lower().startswith("@attribute"):
+                cols.append(s.split()[1].strip("'\""))
+            elif s.lower().startswith("@data"):
+                data_start = i + 1
+                break
+    df = pd.read_csv(arff_gz, skiprows=data_start, header=None, names=cols)
+    df["Class"] = df["Class"].astype(str).str.strip("'\"")
+    df["is_fraud"] = pd.to_numeric(df["Class"], errors="coerce").astype(int)
+    return df
+
+
 def main() -> None:
-    ds = fetch_openml(data_id=1597, as_frame=True, parser="auto")
-    df = ds.frame.copy()
-    target_col = ds.target_names[0]
-    df["is_fraud"] = pd.to_numeric(df[target_col], errors="coerce").astype(int)
+    df = load_openml_1597_with_time()
+    target_col = "Class"
 
     # Ensure Time is kept and used for strict chronological ordering
     assert "Time" in df.columns, f"Expected 'Time' column in OpenML 1597, got {list(df.columns)}"
@@ -88,15 +105,15 @@ def main() -> None:
     X_va, y_va = va[feat_cols].to_numpy(dtype=float), va["is_fraud"].to_numpy()
     X_te, y_te = te[feat_cols].to_numpy(dtype=float), te["is_fraud"].to_numpy()
 
-    # Fit base models on train, calibrate isotonic on validation ONLY (prefit)
+    # Fit base models on train, fit isotonic calibration on validation ONLY
     lr_base = make_pipeline(StandardScaler(), LogisticRegression(class_weight="balanced", max_iter=500, random_state=42)).fit(X_tr, y_tr)
     hgb_base = HistGradientBoostingClassifier(max_iter=100, max_depth=6, random_state=42).fit(X_tr, y_tr)
 
-    lr_cal = CalibratedClassifierCV(lr_base, method="isotonic", cv="prefit").fit(X_va, y_va)
-    hgb_cal = CalibratedClassifierCV(hgb_base, method="isotonic", cv="prefit").fit(X_va, y_va)
+    iso_lr = IsotonicRegression(out_of_bounds="clip").fit(lr_base.predict_proba(X_va)[:, 1], y_va)
+    iso_hgb = IsotonicRegression(out_of_bounds="clip").fit(hgb_base.predict_proba(X_va)[:, 1], y_va)
 
-    p_lr = lr_cal.predict_proba(X_te)[:, 1]
-    p_hgb = hgb_cal.predict_proba(X_te)[:, 1]
+    p_lr = iso_lr.predict(lr_base.predict_proba(X_te)[:, 1])
+    p_hgb = iso_hgb.predict(hgb_base.predict_proba(X_te)[:, 1])
 
     cap_results = [bootstrap_capacity_ci(y_te, p_lr, p_hgb, cap, n_boot=500, seed=42) for cap in (0.001, 0.005, 0.01)]
     cap_05 = cap_results[1]
