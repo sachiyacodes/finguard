@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
+import argparse
 from datetime import datetime, timezone
-import gzip
 import json
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, brier_score_loss
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+
+from finguard.openml_data import DataError, load_openml_1597
 
 
 def metrics_at_capacity(y_true: np.ndarray, probs: np.ndarray, capacity: float) -> tuple[float, float]:
@@ -69,27 +70,14 @@ def bootstrap_capacity_ci(
     }
 
 
-def load_openml_1597_with_time() -> pd.DataFrame:
-    """Read cached OpenML 1597 creditcard.arff.gz directly so 'Time' is preserved (fetch_openml drops it)."""
-    arff_gz = Path.home() / "scikit_learn_data/openml/openml.org/data/v1/download/1673544/creditcard.arff.gz"
-    cols = []
-    data_start = 0
-    with gzip.open(arff_gz, "rt", encoding="utf-8") as fh:
-        for i, line in enumerate(fh):
-            s = line.strip()
-            if s.lower().startswith("@attribute"):
-                cols.append(s.split()[1].strip("'\""))
-            elif s.lower().startswith("@data"):
-                data_start = i + 1
-                break
-    df = pd.read_csv(arff_gz, skiprows=data_start, header=None, names=cols)
-    df["Class"] = df["Class"].astype(str).str.strip("'\"")
-    df["is_fraud"] = pd.to_numeric(df["Class"], errors="coerce").astype(int)
-    return df
-
-
 def main() -> None:
-    df = load_openml_1597_with_time()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", type=Path, metavar="PATH", help="your own copy of the dataset (.arff, .arff.gz or .csv)")
+    args = parser.parse_args()
+    try:
+        df = load_openml_1597(args.data)
+    except DataError as exc:
+        raise SystemExit(f"\n{exc}") from None
     target_col = "Class"
 
     # Ensure Time is kept and used for strict chronological ordering
