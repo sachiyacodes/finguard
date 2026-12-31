@@ -91,6 +91,7 @@ def compute_psi(expected: np.ndarray, actual: np.ndarray, bins: int = 10) -> flo
     edges = np.unique(np.quantile(expected, quantiles))
     if len(edges) < 3:
         return 0.0
+    edges[0], edges[-1] = -np.inf, np.inf  # count values outside the training range in the outer bins
     e_counts, _ = np.histogram(expected, bins=edges)
     a_counts, _ = np.histogram(actual, bins=edges)
     e_pct = np.clip(e_counts / max(len(expected), 1), 1e-4, 1.0)
