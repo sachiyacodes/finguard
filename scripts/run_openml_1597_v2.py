@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -13,7 +14,9 @@ from sklearn.metrics import average_precision_score, brier_score_loss
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from run_openml_1597 import load_openml_1597_with_time
+from finguard.openml_data import DataError, load_openml_1597, synthetic_transactions
+
+SYNTHETIC_NOTE = "SYNTHETIC DEMO: generated transactions, not real data. These numbers say nothing about real fraud."
 
 
 def metrics_at_capacity_tiebreak(y_true: np.ndarray, margins: np.ndarray, times: np.ndarray, capacity: float) -> tuple[float, float]:
@@ -64,7 +67,20 @@ def platt_calibrate(val_margins: np.ndarray, y_val: np.ndarray, test_margins: np
 
 
 def main() -> None:
-    df = load_openml_1597_with_time().sort_values("Time").reset_index(drop=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--data", type=Path, metavar="PATH", help="your own copy of the dataset (.arff, .arff.gz or .csv)")
+    source.add_argument("--demo", action="store_true", help="run on generated (synthetic) transactions; no download")
+    args = parser.parse_args()
+    if args.demo:
+        print(SYNTHETIC_NOTE)
+        df = synthetic_transactions()
+    else:
+        try:
+            df = load_openml_1597(args.data)
+        except DataError as exc:
+            raise SystemExit(f"\n{exc}") from None
+    df = df.sort_values("Time").reset_index(drop=True)
     feat_cols = [c for c in df.columns if c not in {"Class", "is_fraud", "Time"}]
 
     n = len(df)
@@ -114,9 +130,14 @@ def main() -> None:
         "pass_mark_at_0_5pct_met": passed,
         "selected_model": "hgb" if passed else "logistic",
     }
-    out = Path("data/openml_1597_report_v2.json")
+    if args.demo:
+        report = {"synthetic": True, **report, "note": SYNTHETIC_NOTE}
+    out = Path("data/demo_report_synthetic.json" if args.demo else "data/openml_1597_report_v2.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
+    if args.demo:
+        print(SYNTHETIC_NOTE)
 
 
 if __name__ == "__main__":

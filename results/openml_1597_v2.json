@@ -1,0 +1,98 @@
+{
+  "note": "Correction made AFTER seeing the test set in v1; HGB hyperparameters selected on train/val only.",
+  "retrieved_utc": "2026-12-13T18:30:22Z",
+  "selected_hgb_config_val_only": {
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "l2_regularization": 10.0,
+    "min_samples_leaf": 50,
+    "max_iter": 150
+  },
+  "selected_hgb_val_pr_auc": 0.7762,
+  "test_summary": {
+    "logistic": {
+      "pr_auc_margin": 0.7438,
+      "brier_platt": 0.0005
+    },
+    "hgb": {
+      "pr_auc_margin": 0.785,
+      "brier_platt": 0.0004
+    }
+  },
+  "capacity_results": [
+    {
+      "capacity_pct": 0.1,
+      "logistic": {
+        "precision": 0.8947,
+        "recall": 0.68,
+        "recall_ci95": [
+          0.5733,
+          0.7681
+        ]
+      },
+      "hgb": {
+        "precision": 0.8947,
+        "recall": 0.68,
+        "recall_ci95": [
+          0.5932,
+          0.7882
+        ]
+      },
+      "recall_gain_pts_hgb_minus_lr": 0.0,
+      "recall_gain_pts_ci95": [
+        -3.87,
+        8.39
+      ]
+    },
+    {
+      "capacity_pct": 0.5,
+      "logistic": {
+        "precision": 0.2246,
+        "recall": 0.8533,
+        "recall_ci95": [
+          0.7704,
+          0.9221
+        ]
+      },
+      "hgb": {
+        "precision": 0.2211,
+        "recall": 0.84,
+        "recall_ci95": [
+          0.75,
+          0.9179
+        ]
+      },
+      "recall_gain_pts_hgb_minus_lr": -1.33,
+      "recall_gain_pts_ci95": [
+        -5.8,
+        3.08
+      ]
+    },
+    {
+      "capacity_pct": 1.0,
+      "logistic": {
+        "precision": 0.114,
+        "recall": 0.8667,
+        "recall_ci95": [
+          0.7852,
+          0.936
+        ]
+      },
+      "hgb": {
+        "precision": 0.1158,
+        "recall": 0.88,
+        "recall_ci95": [
+          0.8023,
+          0.9456
+        ]
+      },
+      "recall_gain_pts_hgb_minus_lr": 1.33,
+      "recall_gain_pts_ci95": [
+        0.0,
+        4.33
+      ]
+    }
+  ],
+  "pass_mark_at_0_5pct_met": false,
+  "selected_model": "logistic"
+}

@@ -9,6 +9,7 @@ Optimizing fraud models for raw accuracy or default `0.50` probability threshold
 
 ## 2. Recommendation
 1. Evaluate all models on **strictly chronological splits** using **PR-AUC** and **isotonic-calibrated probabilities**.
+   > **Note (added later):** the v2 evaluation dropped isotonic calibration, because it gave many transactions the same score and so could not rank them. v2 ranks by the raw model margin and uses Platt (sigmoid) calibration for probabilities. See the [case study](case-study-finguard.md).
 2. Set the production alert threshold by **maximizing net savings** ($\text{Fraud Prevented} - \text{Review Cost} - \text{Customer Friction}$) subject to the team's daily alert-rate budget ($\le 5\%$).
 3. Monitor feature distributions continuously with **Population Stability Index (PSI)** and trigger retraining whenever $\text{PSI} > 0.25$.
 

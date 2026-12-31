@@ -38,3 +38,13 @@ def test_cost_threshold_and_pipeline():
     amt = np.array([50.0, 50.0, 50.0, 500.0, 400.0])
     th = optimize_cost_threshold(y, p, amt, max_alert_rate=0.5)
     assert th["net_savings"] > 0
+
+
+def test_psi_counts_values_outside_the_training_range():
+    base = np.linspace(0, 1, 1000)
+    # Move every second value far outside the training range. Nine 10% bins halve and one outer bin gets the rest.
+    expected = 9 * (0.05 - 0.10) * np.log(0.05 / 0.10) + (0.55 - 0.10) * np.log(0.55 / 0.10)  # about 1.08
+    for far_away in (50.0, -50.0):
+        actual = base.copy()
+        actual[::2] = far_away
+        assert np.isclose(compute_psi(base, actual), expected, rtol=0.02)
